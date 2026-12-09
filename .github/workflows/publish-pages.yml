@@ -9,11 +9,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Decode images
+      - name: Restore site bundle
         run: |
+          if ls bundle/part_* >/dev/null 2>&1; then
+            cat bundle/part_* | base64 -d > /tmp/site_bundle.tgz
+            tar -xzf /tmp/site_bundle.tgz
+          fi
           mkdir -p assets
           if [ -d b64 ]; then
             for f in b64/*.b64; do
+              [ -e "$f" ] || continue
               base=$(basename "$f" .b64)
               base64 -d "$f" > "assets/$base"
             done
@@ -24,8 +29,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan gh-pages
-          git rm -rf --cached b64 .github || true
-          rm -rf b64 .github
+          git rm -rf --cached bundle b64 .github || true
+          rm -rf bundle b64 .github
           git add -A
           git commit -m "Publish website previews" || true
           git push -f origin gh-pages
