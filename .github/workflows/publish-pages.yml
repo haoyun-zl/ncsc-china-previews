@@ -1,0 +1,31 @@
+name: Publish preview
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode images
+        run: |
+          mkdir -p assets
+          if [ -d b64 ]; then
+            for f in b64/*.b64; do
+              base=$(basename "$f" .b64)
+              base64 -d "$f" > "assets/$base"
+            done
+          fi
+          touch .nojekyll
+      - name: Publish gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan gh-pages
+          git rm -rf --cached b64 .github || true
+          rm -rf b64 .github
+          git add -A
+          git commit -m "Publish website previews" || true
+          git push -f origin gh-pages
